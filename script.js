@@ -22,10 +22,7 @@ const sections = [
   "ending"
 ];
 
-// NO BUTTON ELEMENTS AND STATE
-const noBtn = $("noBtn");
-const reaction = $("reaction");
-
+// NO BUTTON STATE
 let noClickCount = 0;
 let typingInterval = null;
 
@@ -45,23 +42,33 @@ function show(id) {
   });
 }
 
+// ELEMENTS
+const openBtn = $("openBtn");
+const letterBtn = $("letterBtn");
+const questionBtn = $("questionBtn");
+const replayBtn = $("replayBtn");
+
+const noBtn = $("noBtn");
+const yesBtn = $("yesBtn");
+const reaction = $("reaction");
+
 // NAVIGATION BUTTONS
-$("openBtn")?.addEventListener("click", (event) => {
+openBtn?.addEventListener("click", (event) => {
   event.preventDefault();
   show("memories");
 });
 
-$("letterBtn")?.addEventListener("click", (event) => {
+letterBtn?.addEventListener("click", (event) => {
   event.preventDefault();
   show("letter");
 });
 
-$("questionBtn")?.addEventListener("click", (event) => {
+questionBtn?.addEventListener("click", (event) => {
   event.preventDefault();
   show("proposal");
 });
 
-$("replayBtn")?.addEventListener("click", (event) => {
+replayBtn?.addEventListener("click", (event) => {
   event.preventDefault();
 
   noClickCount = 0;
@@ -77,6 +84,9 @@ $("replayBtn")?.addEventListener("click", (event) => {
     noBtn.style.opacity = "1";
     noBtn.style.cursor = "pointer";
   }
+
+  const oldLetter = $("noLetterBox");
+  oldLetter?.remove();
 
   if (reaction) {
     reaction.textContent = "";
@@ -124,7 +134,7 @@ async function saveResponse(answer) {
   }
 }
 
-// FIVE NO MESSAGES
+// NO MESSAGES
 const messages = [
   "Awww Shashi, ek baar aur soch lo na! 🥺❤️",
   "Tumhari smile bahut special hai! 😘",
@@ -160,68 +170,97 @@ Take care and keep smiling. 🌷
 With lots of respect and affection,
 Shourya ❤️`;
 
-// TYPEWRITER LETTER
-function typeFinalLetter(text) {
-  if (!reaction) return;
+// CREATE AND TYPE LETTER
+function typeFinalLetter() {
 
   if (typingInterval) {
     clearInterval(typingInterval);
+    typingInterval = null;
   }
 
-  reaction.textContent = "";
+  // Find proposal section
+  const proposal = $("proposal");
 
+  // Create letter container
   const letterBox = document.createElement("div");
-  letterBox.className = "final-no-letter";
+  letterBox.id = "noLetterBox";
 
   letterBox.style.cssText = `
-    max-width: 500px;
-    margin: 20px auto;
-    padding: 22px;
-    background: #fff8fc;
-    border: 1px solid #f5d6e5;
-    border-radius: 16px;
+    display: block;
+    width: 90%;
+    max-width: 480px;
+    margin: 30px auto;
+    padding: 24px;
+    background: #fff5fa;
+    border: 1px solid #f1c6dc;
+    border-radius: 20px;
     color: #59404d;
     text-align: left;
     line-height: 1.8;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+    box-shadow: 0 10px 30px rgba(180, 80, 130, 0.12);
+    position: relative;
+    z-index: 5;
   `;
 
-  const heading = document.createElement("h3");
+  const heading = document.createElement("h2");
   heading.textContent = "A Little Letter For You 💌";
 
   heading.style.cssText = `
     text-align: center;
     color: #d45b91;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
+    font-size: 22px;
   `;
 
   const content = document.createElement("p");
+
   content.style.cssText = `
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: 15px;
     margin: 0;
+    color: #59404d;
   `;
 
   letterBox.appendChild(heading);
   letterBox.appendChild(content);
-  reaction.appendChild(letterBox);
 
+  // Insert letter directly inside proposal section
+  if (proposal) {
+    proposal.appendChild(letterBox);
+  } else if (noBtn?.parentElement) {
+    noBtn.parentElement.appendChild(letterBox);
+  } else {
+    document.body.appendChild(letterBox);
+  }
+
+  // Scroll to letter
+  setTimeout(() => {
+    letterBox.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }, 100);
+
+  // Typing animation
   let index = 0;
 
   typingInterval = setInterval(() => {
-    content.textContent += text.charAt(index);
+
+    content.textContent += finalLetter.charAt(index);
     index++;
 
-    if (index >= text.length) {
+    if (index >= finalLetter.length) {
       clearInterval(typingInterval);
       typingInterval = null;
     }
+
   }, 35);
 }
 
-// NO BUTTON CLICK
+// NO BUTTON
 noBtn?.addEventListener("click", (event) => {
+
   event.preventDefault();
 
   if (noClickCount >= 6) return;
@@ -229,6 +268,7 @@ noBtn?.addEventListener("click", (event) => {
   noClickCount++;
 
   if (noClickCount <= 5) {
+
     if (reaction) {
       reaction.textContent =
         messages[noClickCount - 1] +
@@ -236,18 +276,31 @@ noBtn?.addEventListener("click", (event) => {
     }
 
   } else {
+
     noBtn.textContent = "NO 😭";
     noBtn.disabled = true;
     noBtn.style.opacity = "0.5";
     noBtn.style.cursor = "not-allowed";
 
-    typeFinalLetter(finalLetter);
+    if (reaction) {
+      reaction.textContent =
+        "You really said NO? 🥺💔";
+    }
+
+    // Show final letter after last NO
+    typeFinalLetter();
   }
 });
 
 // YES BUTTON
-$("yesBtn")?.addEventListener("click", async (event) => {
+yesBtn?.addEventListener("click", async (event) => {
+
   event.preventDefault();
+
+  if (typingInterval) {
+    clearInterval(typingInterval);
+    typingInterval = null;
+  }
 
   const endingTitle = $("endingTitle");
   const endingText = $("endingText");
@@ -300,6 +353,7 @@ $("yesBtn")?.addEventListener("click", async (event) => {
   }
 
   show("ending");
+
   createHearts();
 
   await saveResponse("YES");
@@ -307,7 +361,9 @@ $("yesBtn")?.addEventListener("click", async (event) => {
 
 // HEARTS ANIMATION
 function createHearts() {
+
   for (let i = 0; i < 35; i++) {
+
     const heart = document.createElement("div");
 
     heart.textContent = ["❤️", "💕", "💗", "✨"][
@@ -328,7 +384,7 @@ function createHearts() {
 
     requestAnimationFrame(() => {
       heart.style.transform =
-        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
+        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
 
       heart.style.opacity = "0";
     });
@@ -339,6 +395,7 @@ function createHearts() {
 
 // TOAST NOTIFICATION
 function showToast(message) {
+
   const toast = $("toast");
 
   if (!toast) {
@@ -359,12 +416,15 @@ const audio = $("bgMusic");
 const musicToggle = $("musicToggle");
 
 if (audio && musicToggle) {
+
   audio.loop = true;
 
   musicToggle.addEventListener("click", async (event) => {
+
     event.preventDefault();
 
     if (audio.paused) {
+
       try {
         await audio.play();
 
@@ -373,10 +433,14 @@ if (audio && musicToggle) {
 
       } catch (error) {
         console.error("Music playback error:", error);
-        showToast("Music file missing or unable to play.");
+
+        showToast(
+          "Music file missing or unable to play."
+        );
       }
 
     } else {
+
       audio.pause();
 
       musicToggle.innerHTML =
