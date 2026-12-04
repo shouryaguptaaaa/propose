@@ -22,9 +22,10 @@ const sections = [
   "ending"
 ];
 
-// NO BUTTON STATE
+// STATES
 let noClickCount = 0;
 let typingInterval = null;
+let responseSaved = false;
 
 // NAVIGATION
 function show(id) {
@@ -52,6 +53,69 @@ const noBtn = $("noBtn");
 const yesBtn = $("yesBtn");
 const reaction = $("reaction");
 
+// FIREBASE
+let db = null;
+
+try {
+  if (
+    firebaseConfig?.apiKey &&
+    !firebaseConfig.apiKey.startsWith("PASTE_")
+  ) {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    console.log("Firebase connected successfully!");
+  } else {
+    console.warn("Firebase configuration is incomplete.");
+  }
+} catch (error) {
+  console.error("Firebase initialization error:", error);
+}
+
+// TOAST
+function showToast(message) {
+  const toast = $("toast");
+
+  if (!toast) {
+    console.warn(message);
+    return;
+  }
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
+// SAVE RESPONSE
+async function saveResponse(answer) {
+  if (!db) {
+    console.error("Firebase is not connected.");
+    showToast("Firebase connection error!");
+    return false;
+  }
+
+  try {
+    await addDoc(collection(db, "proposal_responses"), {
+      recipientName: "Shashi",
+      answer: answer,
+      proposalId: "shashi-proposal-2026",
+      timestamp: serverTimestamp()
+    });
+
+    console.log(answer + " response saved successfully!");
+    showToast(answer + " response saved ❤️");
+
+    return true;
+
+  } catch (error) {
+    console.error("Firebase save error:", error);
+    showToast("Response could not be saved.");
+    return false;
+  }
+}
+
 // NAVIGATION BUTTONS
 openBtn?.addEventListener("click", (event) => {
   event.preventDefault();
@@ -68,72 +132,6 @@ questionBtn?.addEventListener("click", (event) => {
   show("proposal");
 });
 
-replayBtn?.addEventListener("click", (event) => {
-  event.preventDefault();
-
-  noClickCount = 0;
-
-  if (typingInterval) {
-    clearInterval(typingInterval);
-    typingInterval = null;
-  }
-
-  if (noBtn) {
-    noBtn.disabled = false;
-    noBtn.textContent = "NO";
-    noBtn.style.opacity = "1";
-    noBtn.style.cursor = "pointer";
-  }
-
-  const oldLetter = $("noLetterBox");
-  oldLetter?.remove();
-
-  if (reaction) {
-    reaction.textContent = "";
-  }
-
-  show("welcome");
-});
-
-// FIREBASE
-let db = null;
-
-try {
-  if (
-    firebaseConfig?.apiKey &&
-    !firebaseConfig.apiKey.startsWith("PASTE_")
-  ) {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-  }
-} catch (error) {
-  console.error("Firebase initialization error:", error);
-}
-
-// SAVE RESPONSE
-async function saveResponse(answer) {
-  if (!db) {
-    console.warn("Firebase is not configured.");
-    showToast("Response could not be saved.");
-    return;
-  }
-
-  try {
-    await addDoc(collection(db, "proposal_responses"), {
-      recipientName: "Shashi",
-      answer: answer,
-      proposalId: "shashi-proposal-2026",
-      timestamp: serverTimestamp()
-    });
-
-    console.log("Response saved successfully!");
-
-  } catch (error) {
-    console.error("Firebase save error:", error);
-    showToast("Response could not be saved.");
-  }
-}
-
 // NO MESSAGES
 const messages = [
   "Awww Shashi, ek baar aur soch lo na! 🥺❤️",
@@ -143,7 +141,7 @@ const messages = [
   "Madam ji, itni jaldi kya hai? 🌸"
 ];
 
-// FINAL LETTER
+// FINAL NO LETTER
 const finalLetter = `Dear Shashi, ❤️
 
 I know you said NO, and that's okay.
@@ -172,34 +170,34 @@ Shourya ❤️`;
 
 // CREATE AND TYPE LETTER
 function typeFinalLetter() {
-
   if (typingInterval) {
     clearInterval(typingInterval);
     typingInterval = null;
   }
 
-  // Find proposal section
-  const proposal = $("proposal");
+  $("noLetterBox")?.remove();
 
-  // Create letter container
   const letterBox = document.createElement("div");
   letterBox.id = "noLetterBox";
 
   letterBox.style.cssText = `
-    display: block;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
     width: 90%;
     max-width: 480px;
+    box-sizing: border-box;
     margin: 30px auto;
-    padding: 24px;
+    padding: 25px;
     background: #fff5fa;
     border: 1px solid #f1c6dc;
     border-radius: 20px;
     color: #59404d;
     text-align: left;
     line-height: 1.8;
-    box-shadow: 0 10px 30px rgba(180, 80, 130, 0.12);
+    box-shadow: 0 10px 30px rgba(180,80,130,0.15);
     position: relative;
-    z-index: 5;
+    z-index: 100;
   `;
 
   const heading = document.createElement("h2");
@@ -208,7 +206,7 @@ function typeFinalLetter() {
   heading.style.cssText = `
     text-align: center;
     color: #d45b91;
-    margin-bottom: 20px;
+    margin: 0 0 20px;
     font-size: 22px;
   `;
 
@@ -222,31 +220,29 @@ function typeFinalLetter() {
     color: #59404d;
   `;
 
-  letterBox.appendChild(heading);
-  letterBox.appendChild(content);
+  letterBox.append(heading, content);
 
-  // Insert letter directly inside proposal section
-  if (proposal) {
-    proposal.appendChild(letterBox);
-  } else if (noBtn?.parentElement) {
-    noBtn.parentElement.appendChild(letterBox);
+  const reactionElement = $("reaction");
+  const actions = document.querySelector("#proposal .actions");
+
+  if (reactionElement) {
+    reactionElement.insertAdjacentElement("afterend", letterBox);
+  } else if (actions) {
+    actions.insertAdjacentElement("afterend", letterBox);
   } else {
-    document.body.appendChild(letterBox);
+    $("proposal")?.appendChild(letterBox);
   }
 
-  // Scroll to letter
   setTimeout(() => {
     letterBox.scrollIntoView({
       behavior: "smooth",
       block: "center"
     });
-  }, 100);
+  }, 150);
 
-  // Typing animation
   let index = 0;
 
   typingInterval = setInterval(() => {
-
     content.textContent += finalLetter.charAt(index);
     index++;
 
@@ -254,48 +250,49 @@ function typeFinalLetter() {
       clearInterval(typingInterval);
       typingInterval = null;
     }
-
   }, 35);
 }
 
 // NO BUTTON
-noBtn?.addEventListener("click", (event) => {
-
+noBtn?.addEventListener("click", async (event) => {
   event.preventDefault();
 
-  if (noClickCount >= 6) return;
+  if (noClickCount >= 6 || responseSaved) return;
 
   noClickCount++;
 
   if (noClickCount <= 5) {
-
     if (reaction) {
       reaction.textContent =
         messages[noClickCount - 1] +
         ` (${6 - noClickCount} left) 💕`;
     }
 
-  } else {
-
-    noBtn.textContent = "NO 😭";
-    noBtn.disabled = true;
-    noBtn.style.opacity = "0.5";
-    noBtn.style.cursor = "not-allowed";
-
-    if (reaction) {
-      reaction.textContent =
-        "You really said NO? 🥺💔";
-    }
-
-    // Show final letter after last NO
-    typeFinalLetter();
+    return;
   }
+
+  noBtn.textContent = "NO 😭";
+  noBtn.disabled = true;
+  noBtn.style.opacity = "0.5";
+  noBtn.style.cursor = "not-allowed";
+
+  if (reaction) {
+    reaction.textContent = "You really said NO? 🥺💔";
+  }
+
+  typeFinalLetter();
+
+  responseSaved = true;
+  await saveResponse("NO");
 });
 
 // YES BUTTON
 yesBtn?.addEventListener("click", async (event) => {
-
   event.preventDefault();
+
+  if (responseSaved) return;
+
+  responseSaved = true;
 
   if (typingInterval) {
     clearInterval(typingInterval);
@@ -306,14 +303,12 @@ yesBtn?.addEventListener("click", async (event) => {
   const endingText = $("endingText");
 
   if (endingTitle) {
-    endingTitle.textContent =
-      "You Made My Day, Shashi! ❤️";
+    endingTitle.textContent = "You Made My Day, Shashi! ❤️";
   }
 
   if (endingText) {
     endingText.innerHTML = `
       <div class="final-letter">
-
         <div class="letter-icon">💌</div>
 
         <h3>Dear Shashi,</h3>
@@ -345,25 +340,49 @@ yesBtn?.addEventListener("click", async (event) => {
         <h3>With lots of smiles,</h3>
 
         <div class="signature">Shourya ❤️</div>
-
         <div class="big-heart">♡</div>
-
       </div>
     `;
   }
 
   show("ending");
-
   createHearts();
 
   await saveResponse("YES");
 });
 
+// REPLAY BUTTON
+replayBtn?.addEventListener("click", (event) => {
+  event.preventDefault();
+
+  noClickCount = 0;
+  responseSaved = false;
+
+  if (typingInterval) {
+    clearInterval(typingInterval);
+    typingInterval = null;
+  }
+
+  if (noBtn) {
+    noBtn.disabled = false;
+    noBtn.textContent = "No 🥺";
+    noBtn.style.opacity = "1";
+    noBtn.style.cursor = "pointer";
+  }
+
+  $("noLetterBox")?.remove();
+
+  if (reaction) {
+    reaction.textContent =
+      "Whatever your answer, thank you for hearing me out.";
+  }
+
+  show("welcome");
+});
+
 // HEARTS ANIMATION
 function createHearts() {
-
   for (let i = 0; i < 35; i++) {
-
     const heart = document.createElement("div");
 
     heart.textContent = ["❤️", "💕", "💗", "✨"][
@@ -385,7 +404,6 @@ function createHearts() {
     requestAnimationFrame(() => {
       heart.style.transform =
         `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
-
       heart.style.opacity = "0";
     });
 
@@ -393,58 +411,30 @@ function createHearts() {
   }
 }
 
-// TOAST NOTIFICATION
-function showToast(message) {
-
-  const toast = $("toast");
-
-  if (!toast) {
-    console.warn(message);
-    return;
-  }
-
-  toast.textContent = message;
-  toast.classList.add("show");
-
-  setTimeout(() => {
-    toast.classList.remove("show");
-  }, 3000);
-}
-
 // BACKGROUND MUSIC
 const audio = $("bgMusic");
 const musicToggle = $("musicToggle");
 
 if (audio && musicToggle) {
-
   audio.loop = true;
 
   musicToggle.addEventListener("click", async (event) => {
-
     event.preventDefault();
 
     if (audio.paused) {
-
       try {
         await audio.play();
 
-        musicToggle.innerHTML =
-          "♫ <span>Music on</span>";
+        musicToggle.innerHTML = "♫ <span>Music on</span>";
 
       } catch (error) {
         console.error("Music playback error:", error);
-
-        showToast(
-          "Music file missing or unable to play."
-        );
+        showToast("Music file missing or unable to play.");
       }
 
     } else {
-
       audio.pause();
-
-      musicToggle.innerHTML =
-        "♫ <span>Music off</span>";
+      musicToggle.innerHTML = "♫ <span>Music off</span>";
     }
   });
 
