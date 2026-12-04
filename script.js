@@ -54,7 +54,6 @@ try {
     const app = initializeApp(firebaseConfig);
     db = getFirestore(app);
   }
-
 } catch (error) {
   console.error("Firebase initialization error:", error);
 }
@@ -83,7 +82,7 @@ async function saveResponse(answer) {
   }
 }
 
-// NO button
+// NO BUTTON - 6 CLICK INTERACTION
 const noBtn = $("noBtn");
 const reaction = $("reaction");
 
@@ -92,26 +91,39 @@ const messages = [
   "Tumhari smile bahut special hai! 😘",
   "Shourya ki baat bhi sun lo na! 🥹",
   "Ek YES se mera din ban jayega! 💗",
-  "Madam ji, itni jaldi kya hai? 🌸",
-  "Tumhare liye ek special letter bhi hai! 💌",
-  "Koi pressure nahi, bas dil ki baat thi! ❤️",
-  "Tumhari khushi sabse important hai! 🌷"
+  "Madam ji, itni jaldi kya hai? 🌸"
 ];
 
-let messageIndex = 0;
+let noClickCount = 0;
 
 noBtn?.addEventListener("click", event => {
   event.preventDefault();
 
-  if (reaction) {
-    reaction.textContent =
-      messages[messageIndex % messages.length];
-  }
+  if (noClickCount >= 6) return;
 
-  messageIndex++;
+  noClickCount++;
+
+  if (noClickCount <= 5) {
+    if (reaction) {
+      reaction.textContent =
+        messages[noClickCount - 1] +
+        ` (${6 - noClickCount} left)`;
+    }
+
+  } else {
+    if (reaction) {
+      reaction.textContent =
+        "You really said NO? 🥺💔 No more chances left!";
+    }
+
+    noBtn.textContent = "NO 😭";
+    noBtn.disabled = true;
+    noBtn.style.opacity = "0.5";
+    noBtn.style.cursor = "not-allowed";
+  }
 });
 
-// YES button
+// YES BUTTON
 $("yesBtn")?.addEventListener("click", async () => {
 
   const endingTitle = $("endingTitle");
@@ -171,7 +183,7 @@ $("yesBtn")?.addEventListener("click", async () => {
   await saveResponse("YES");
 });
 
-// Hearts animation
+// HEARTS ANIMATION
 function createHearts() {
 
   for (let i = 0; i < 35; i++) {
@@ -197,7 +209,7 @@ function createHearts() {
     requestAnimationFrame(() => {
 
       heart.style.transform =
-        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
+        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
 
       heart.style.opacity = "0";
 
@@ -207,7 +219,7 @@ function createHearts() {
   }
 }
 
-// Toast notification
+// TOAST NOTIFICATION
 function showToast(message) {
 
   const toast = $("toast");
@@ -225,7 +237,7 @@ function showToast(message) {
   }, 3000);
 }
 
-// Background music
+// BACKGROUND MUSIC
 const audio = $("bgMusic");
 const musicToggle = $("musicToggle");
 
