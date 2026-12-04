@@ -60,9 +60,9 @@ async function saveResponse(answer) {
 
   try {
     await addDoc(collection(db, "proposal_responses"), {
-      recipientName: "Siya",
+      recipientName: "Shashi",
       answer: answer,
-      proposalId: "siya-proposal-2026",
+      proposalId: "shashi-proposal-2026",
       timestamp: serverTimestamp()
     });
   } catch (error) {
@@ -76,7 +76,7 @@ const noBtn = $("noBtn");
 const reaction = $("reaction");
 
 const messages = [
-  "Awww Siya, ek baar aur soch lo na! 🥺❤️",
+  "Awww Shashi, ek baar aur soch lo na! 🥺❤️",
   "Tumhari smile bahut special hai! 😘",
   "Shourya ki baat bhi sun lo na! 🥹",
   "Ek YES se mera din ban jayega! 💗",
@@ -101,14 +101,14 @@ noBtn.addEventListener("click", event => {
 $("yesBtn").addEventListener("click", async () => {
 
   $("endingTitle").textContent =
-    "You Made My Day, Siya! ❤️";
+    "You Made My Day, Shashi! ❤️";
 
   $("endingText").innerHTML = `
     <div class="final-letter">
 
       <div class="letter-icon">💌</div>
 
-      <h3>Dear Siya,</h3>
+      <h3>Dear Shashi,</h3>
 
       <p>
         I don't know where to begin,
@@ -176,7 +176,7 @@ function createHearts() {
     requestAnimationFrame(() => {
 
       heart.style.transform =
-        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
+        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
 
       heart.style.opacity = "0";
 
