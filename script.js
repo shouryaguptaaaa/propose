@@ -10,6 +10,7 @@ import {
 
 import { firebaseConfig } from "./firebase-config.js";
 
+// Elements
 const $ = id => document.getElementById(id);
 
 const sections = [
@@ -24,37 +25,45 @@ const sections = [
 function show(id) {
   sections.forEach(section => {
     const element = $(section);
+
     if (element) {
       element.classList.toggle("hidden", section !== id);
     }
   });
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
-$("openBtn").onclick = () => show("memories");
-$("letterBtn").onclick = () => show("letter");
-$("questionBtn").onclick = () => show("proposal");
-$("replayBtn").onclick = () => show("welcome");
+// Navigation buttons
+$("openBtn")?.addEventListener("click", () => show("memories"));
+$("letterBtn")?.addEventListener("click", () => show("letter"));
+$("questionBtn")?.addEventListener("click", () => show("proposal"));
+$("replayBtn")?.addEventListener("click", () => show("welcome"));
 
 // Firebase
 let db = null;
 
 try {
   if (
-    firebaseConfig.apiKey &&
+    firebaseConfig?.apiKey &&
     !firebaseConfig.apiKey.startsWith("PASTE_")
   ) {
     const app = initializeApp(firebaseConfig);
     db = getFirestore(app);
   }
+
 } catch (error) {
-  console.error("Firebase error:", error);
+  console.error("Firebase initialization error:", error);
 }
 
+// Save response
 async function saveResponse(answer) {
   if (!db) {
-    showToast("Firebase is not configured yet.");
+    console.warn("Firebase is not configured.");
+    showToast("Response could not be saved.");
     return;
   }
 
@@ -65,13 +74,16 @@ async function saveResponse(answer) {
       proposalId: "shashi-proposal-2026",
       timestamp: serverTimestamp()
     });
+
+    console.log("Response saved successfully!");
+
   } catch (error) {
-    console.error(error);
+    console.error("Firebase save error:", error);
     showToast("Response could not be saved.");
   }
 }
 
-// NO button - playful messages
+// NO button
 const noBtn = $("noBtn");
 const reaction = $("reaction");
 
@@ -88,66 +100,75 @@ const messages = [
 
 let messageIndex = 0;
 
-noBtn.addEventListener("click", event => {
+noBtn?.addEventListener("click", event => {
   event.preventDefault();
 
-  reaction.textContent =
-    messages[messageIndex % messages.length];
+  if (reaction) {
+    reaction.textContent =
+      messages[messageIndex % messages.length];
+  }
 
   messageIndex++;
 });
 
-// YES button - love letter
-$("yesBtn").addEventListener("click", async () => {
+// YES button
+$("yesBtn")?.addEventListener("click", async () => {
 
-  $("endingTitle").textContent =
-    "You Made My Day, Shashi! ❤️";
+  const endingTitle = $("endingTitle");
+  const endingText = $("endingText");
 
-  $("endingText").innerHTML = `
-    <div class="final-letter">
+  if (endingTitle) {
+    endingTitle.textContent =
+      "You Made My Day, Shashi! ❤️";
+  }
 
-      <div class="letter-icon">💌</div>
+  if (endingText) {
+    endingText.innerHTML = `
+      <div class="final-letter">
 
-      <h3>Dear Shashi,</h3>
+        <div class="letter-icon">💌</div>
 
-      <p>
-        I don't know where to begin,
-        but I know that asking you this
-        was something I really wanted to do.
-      </p>
+        <h3>Dear Shashi,</h3>
 
-      <p>
-        Your smile makes ordinary moments
-        feel special. There's something about
-        you that makes me happy in ways
-        I cannot always explain.
-      </p>
+        <p>
+          I don't know where to begin,
+          but I know that asking you this
+          was something I really wanted to do.
+        </p>
 
-      <p>
-        I don't promise a perfect story,
-        but I would love to create
-        beautiful memories together.
-      </p>
+        <p>
+          Your smile makes ordinary moments
+          feel special. There's something about
+          you that makes me happy in ways
+          I cannot always explain.
+        </p>
 
-      <p>
-        Thank you for making this moment
-        so special for me.
-      </p>
+        <p>
+          I don't promise a perfect story,
+          but I would love to create
+          beautiful memories together.
+        </p>
 
-      <h3>With lots of smiles,</h3>
+        <p>
+          Thank you for making this moment
+          so special for me.
+        </p>
 
-      <div class="signature">Shourya ❤️</div>
+        <h3>With lots of smiles,</h3>
 
-      <div class="big-heart">♡</div>
+        <div class="signature">Shourya ❤️</div>
 
-    </div>
-  `;
+        <div class="big-heart">♡</div>
+
+      </div>
+    `;
+  }
 
   show("ending");
 
-  await saveResponse("YES");
-
   createHearts();
+
+  await saveResponse("YES");
 });
 
 // Hearts animation
@@ -166,7 +187,7 @@ function createHearts() {
       left: ${Math.random() * 100}vw;
       top: -30px;
       font-size: ${18 + Math.random() * 22}px;
-      z-index: 999;
+      z-index: 9999;
       pointer-events: none;
       transition: transform 3s linear, opacity 3s;
     `;
@@ -176,7 +197,7 @@ function createHearts() {
     requestAnimationFrame(() => {
 
       heart.style.transform =
-        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
+        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
 
       heart.style.opacity = "0";
 
@@ -191,6 +212,11 @@ function showToast(message) {
 
   const toast = $("toast");
 
+  if (!toast) {
+    console.warn(message);
+    return;
+  }
+
   toast.textContent = message;
   toast.classList.add("show");
 
@@ -201,27 +227,43 @@ function showToast(message) {
 
 // Background music
 const audio = $("bgMusic");
+const musicToggle = $("musicToggle");
 
-$("musicToggle").addEventListener("click", async () => {
+if (audio && musicToggle) {
 
-  if (audio.paused) {
+  audio.loop = true;
 
-    try {
-      await audio.play();
+  musicToggle.addEventListener("click", async () => {
 
-      $("musicToggle").innerHTML =
-        "♫ <span>Music on</span>";
+    if (audio.paused) {
 
-    } catch {
-      showToast("Please add your music file first.");
+      try {
+
+        await audio.play();
+
+        musicToggle.innerHTML =
+          "♫ <span>Music on</span>";
+
+      } catch (error) {
+
+        console.error("Music playback error:", error);
+
+        showToast(
+          "Music file missing or unable to play."
+        );
+      }
+
+    } else {
+
+      audio.pause();
+
+      musicToggle.innerHTML =
+        "♫ <span>Music off</span>";
     }
+  });
 
-  } else {
+} else {
+  console.warn("Music elements are missing from index.html");
+}
 
-    audio.pause();
-
-    $("musicToggle").innerHTML =
-      "♫ <span>Music off</span>";
-
-  }
-});
+console.log("Proposal website JavaScript loaded successfully ❤️");
