@@ -10,9 +10,10 @@ import {
 
 import { firebaseConfig } from "./firebase-config.js";
 
-// Elements
-const $ = id => document.getElementById(id);
+// ELEMENT SELECTOR
+const $ = (id) => document.getElementById(id);
 
+// SECTIONS
 const sections = [
   "welcome",
   "memories",
@@ -21,9 +22,9 @@ const sections = [
   "ending"
 ];
 
-// Navigation
+// NAVIGATION
 function show(id) {
-  sections.forEach(section => {
+  sections.forEach((section) => {
     const element = $(section);
 
     if (element) {
@@ -37,13 +38,48 @@ function show(id) {
   });
 }
 
-// Navigation buttons
-$("openBtn")?.addEventListener("click", () => show("memories"));
-$("letterBtn")?.addEventListener("click", () => show("letter"));
-$("questionBtn")?.addEventListener("click", () => show("proposal"));
-$("replayBtn")?.addEventListener("click", () => show("welcome"));
+// NAVIGATION BUTTONS
+const openBtn = $("openBtn");
+const letterBtn = $("letterBtn");
+const questionBtn = $("questionBtn");
+const replayBtn = $("replayBtn");
 
-// Firebase
+openBtn?.addEventListener("click", (event) => {
+  event.preventDefault();
+  show("memories");
+});
+
+letterBtn?.addEventListener("click", (event) => {
+  event.preventDefault();
+  show("letter");
+});
+
+questionBtn?.addEventListener("click", (event) => {
+  event.preventDefault();
+  show("proposal");
+});
+
+replayBtn?.addEventListener("click", (event) => {
+  event.preventDefault();
+
+  // Reset NO button when replaying
+  noClickCount = 0;
+
+  if (noBtn) {
+    noBtn.disabled = false;
+    noBtn.textContent = "NO";
+    noBtn.style.opacity = "1";
+    noBtn.style.cursor = "pointer";
+  }
+
+  if (reaction) {
+    reaction.textContent = "";
+  }
+
+  show("welcome");
+});
+
+// FIREBASE
 let db = null;
 
 try {
@@ -58,7 +94,7 @@ try {
   console.error("Firebase initialization error:", error);
 }
 
-// Save response
+// SAVE RESPONSE
 async function saveResponse(answer) {
   if (!db) {
     console.warn("Firebase is not configured.");
@@ -82,7 +118,7 @@ async function saveResponse(answer) {
   }
 }
 
-// NO BUTTON - 6 CLICK INTERACTION
+// NO BUTTON
 const noBtn = $("noBtn");
 const reaction = $("reaction");
 
@@ -96,7 +132,7 @@ const messages = [
 
 let noClickCount = 0;
 
-noBtn?.addEventListener("click", event => {
+noBtn?.addEventListener("click", (event) => {
   event.preventDefault();
 
   if (noClickCount >= 6) return;
@@ -107,7 +143,7 @@ noBtn?.addEventListener("click", event => {
     if (reaction) {
       reaction.textContent =
         messages[noClickCount - 1] +
-        ` (${6 - noClickCount} left)`;
+        ` ${6 - noClickCount} left 💕`;
     }
 
   } else {
@@ -124,7 +160,10 @@ noBtn?.addEventListener("click", event => {
 });
 
 // YES BUTTON
-$("yesBtn")?.addEventListener("click", async () => {
+const yesBtn = $("yesBtn");
+
+yesBtn?.addEventListener("click", async (event) => {
+  event.preventDefault();
 
   const endingTitle = $("endingTitle");
   const endingText = $("endingText");
@@ -185,9 +224,7 @@ $("yesBtn")?.addEventListener("click", async () => {
 
 // HEARTS ANIMATION
 function createHearts() {
-
   for (let i = 0; i < 35; i++) {
-
     const heart = document.createElement("div");
 
     heart.textContent = ["❤️", "💕", "💗", "✨"][
@@ -207,12 +244,10 @@ function createHearts() {
     document.body.appendChild(heart);
 
     requestAnimationFrame(() => {
-
       heart.style.transform =
-        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
+        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
 
       heart.style.opacity = "0";
-
     });
 
     setTimeout(() => heart.remove(), 3100);
@@ -221,7 +256,6 @@ function createHearts() {
 
 // TOAST NOTIFICATION
 function showToast(message) {
-
   const toast = $("toast");
 
   if (!toast) {
@@ -242,22 +276,19 @@ const audio = $("bgMusic");
 const musicToggle = $("musicToggle");
 
 if (audio && musicToggle) {
-
   audio.loop = true;
 
-  musicToggle.addEventListener("click", async () => {
+  musicToggle.addEventListener("click", async (event) => {
+    event.preventDefault();
 
     if (audio.paused) {
-
       try {
-
         await audio.play();
 
         musicToggle.innerHTML =
           "♫ <span>Music on</span>";
 
       } catch (error) {
-
         console.error("Music playback error:", error);
 
         showToast(
@@ -266,7 +297,6 @@ if (audio && musicToggle) {
       }
 
     } else {
-
       audio.pause();
 
       musicToggle.innerHTML =
