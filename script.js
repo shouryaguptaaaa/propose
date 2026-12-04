@@ -22,6 +22,13 @@ const sections = [
   "ending"
 ];
 
+// NO BUTTON ELEMENTS AND STATE
+const noBtn = $("noBtn");
+const reaction = $("reaction");
+
+let noClickCount = 0;
+let typingInterval = null;
+
 // NAVIGATION
 function show(id) {
   sections.forEach((section) => {
@@ -39,31 +46,30 @@ function show(id) {
 }
 
 // NAVIGATION BUTTONS
-const openBtn = $("openBtn");
-const letterBtn = $("letterBtn");
-const questionBtn = $("questionBtn");
-const replayBtn = $("replayBtn");
-
-openBtn?.addEventListener("click", (event) => {
+$("openBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
   show("memories");
 });
 
-letterBtn?.addEventListener("click", (event) => {
+$("letterBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
   show("letter");
 });
 
-questionBtn?.addEventListener("click", (event) => {
+$("questionBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
   show("proposal");
 });
 
-replayBtn?.addEventListener("click", (event) => {
+$("replayBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
 
-  // Reset NO button when replaying
   noClickCount = 0;
+
+  if (typingInterval) {
+    clearInterval(typingInterval);
+    typingInterval = null;
+  }
 
   if (noBtn) {
     noBtn.disabled = false;
@@ -118,10 +124,7 @@ async function saveResponse(answer) {
   }
 }
 
-// NO BUTTON
-const noBtn = $("noBtn");
-const reaction = $("reaction");
-
+// FIVE NO MESSAGES
 const messages = [
   "Awww Shashi, ek baar aur soch lo na! 🥺❤️",
   "Tumhari smile bahut special hai! 😘",
@@ -130,8 +133,94 @@ const messages = [
   "Madam ji, itni jaldi kya hai? 🌸"
 ];
 
-let noClickCount = 0;
+// FINAL LETTER
+const finalLetter = `Dear Shashi, ❤️
 
+I know you said NO, and that's okay.
+
+I just wanted to tell you something.
+Asking you this was not just a random
+moment for me. I genuinely wanted to
+express what I feel.
+
+Your smile, your little moments,
+and the way you make ordinary days
+feel special mean a lot to me.
+
+I don't want to force you into anything.
+Your happiness and your choice
+will always matter to me.
+
+Maybe things don't always go
+the way we imagine, but I'm still
+glad I got the courage to ask you.
+
+Take care and keep smiling. 🌷
+
+With lots of respect and affection,
+Shourya ❤️`;
+
+// TYPEWRITER LETTER
+function typeFinalLetter(text) {
+  if (!reaction) return;
+
+  if (typingInterval) {
+    clearInterval(typingInterval);
+  }
+
+  reaction.textContent = "";
+
+  const letterBox = document.createElement("div");
+  letterBox.className = "final-no-letter";
+
+  letterBox.style.cssText = `
+    max-width: 500px;
+    margin: 20px auto;
+    padding: 22px;
+    background: #fff8fc;
+    border: 1px solid #f5d6e5;
+    border-radius: 16px;
+    color: #59404d;
+    text-align: left;
+    line-height: 1.8;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+  `;
+
+  const heading = document.createElement("h3");
+  heading.textContent = "A Little Letter For You 💌";
+
+  heading.style.cssText = `
+    text-align: center;
+    color: #d45b91;
+    margin-bottom: 18px;
+  `;
+
+  const content = document.createElement("p");
+  content.style.cssText = `
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    margin: 0;
+  `;
+
+  letterBox.appendChild(heading);
+  letterBox.appendChild(content);
+  reaction.appendChild(letterBox);
+
+  let index = 0;
+
+  typingInterval = setInterval(() => {
+    content.textContent += text.charAt(index);
+    index++;
+
+    if (index >= text.length) {
+      clearInterval(typingInterval);
+      typingInterval = null;
+    }
+  }, 35);
+}
+
+// NO BUTTON CLICK
 noBtn?.addEventListener("click", (event) => {
   event.preventDefault();
 
@@ -143,26 +232,21 @@ noBtn?.addEventListener("click", (event) => {
     if (reaction) {
       reaction.textContent =
         messages[noClickCount - 1] +
-        ` ${6 - noClickCount} left 💕`;
+        ` (${6 - noClickCount} left) 💕`;
     }
 
   } else {
-    if (reaction) {
-      reaction.textContent =
-        "You really said NO? 🥺💔 No more chances left!";
-    }
-
     noBtn.textContent = "NO 😭";
     noBtn.disabled = true;
     noBtn.style.opacity = "0.5";
     noBtn.style.cursor = "not-allowed";
+
+    typeFinalLetter(finalLetter);
   }
 });
 
 // YES BUTTON
-const yesBtn = $("yesBtn");
-
-yesBtn?.addEventListener("click", async (event) => {
+$("yesBtn")?.addEventListener("click", async (event) => {
   event.preventDefault();
 
   const endingTitle = $("endingTitle");
@@ -216,7 +300,6 @@ yesBtn?.addEventListener("click", async (event) => {
   }
 
   show("ending");
-
   createHearts();
 
   await saveResponse("YES");
@@ -245,7 +328,7 @@ function createHearts() {
 
     requestAnimationFrame(() => {
       heart.style.transform =
-        `translateY(${window.innerHeight + 100}px) rotate(360deg)`;
+        \`translateY(\${window.innerHeight + 100}px) rotate(360deg)\`;
 
       heart.style.opacity = "0";
     });
@@ -290,10 +373,7 @@ if (audio && musicToggle) {
 
       } catch (error) {
         console.error("Music playback error:", error);
-
-        showToast(
-          "Music file missing or unable to play."
-        );
+        showToast("Music file missing or unable to play.");
       }
 
     } else {
